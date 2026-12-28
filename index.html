@@ -340,7 +340,7 @@ const STARTER = {
 };
 
 /* Your default goals. You can change all of them on the Goals screen. */
-const DEFAULTS = {kcal:2000, protein:110, carbs:230, fat:65, water:2500, sleep:8, steps:8000, workouts:4,
+const DEFAULTS = {kcal:2000, protein:110, carbs:230, fat:65, water:2500, sleep:8, steps:8000, workouts:3,
   startWeight:'', targetWeight:'', targetDate:'', walkMax:7, jogMax:10, vehicleMin:30,
   name:'Shenal', birthday:'', height:'', waist:'', bmiScale:'who', sex:''};
 
@@ -603,14 +603,14 @@ progress(){
   <section class="gl"><p class="s">Average on days you logged food</p><div class="big num">${fmt(avg('kcal',fx))} <span style="font-size:16px;font-weight:400">kcal eaten</span></div>
     <div class="bars" style="margin-top:14px" role="img" aria-label="Calories eaten each day, average ${fmt(avg('kcal',fx))}, target ${fmt(goal('kcal'))}">${xs.map((x,i)=>`<div class="${i===N-1?'t':''}" style="height:${x.kcal/top*100}%"></div>`).join('')}<hr style="bottom:${goal('kcal')/top*100}%"></div>
     <div class="lab">${N===7?ds.map(d=>`<span>${new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'narrow'})}</span>`).join(''):`<span style="text-align:left">${nice(ds[0])}</span><span style="text-align:right">Today</span>`}</div><p class="s" style="margin-top:6px">Dashed line: your ${fmt(goal('kcal'))} kcal target.</p></section>
-  <section class="gl"><h2>Days you reached each target</h2>${line('Protein',hit('protein'),N,'violet')}${line('Water',hit('water'),N,'aqua')}${line('Sleep',hit('sleep'),N,'orange')}${line('Steps',hit('steps'),N,'lime')}${line('Workouts and routes',moves,Math.round(goal('workouts')*N/7),'lime')}</section>
+  <section class="gl"><h2>Days you reached each target</h2>${line('Protein',hit('protein'),N,'violet')}${line('Water',hit('water'),N,'aqua')}${line('Sleep',hit('sleep'),N,'orange')}${line('Steps',hit('steps'),N,'lime')}${line('Full workout days',ds.filter(fullDay).length,Math.round(goal('workouts')*N/7),'lime')}</section>
   <section class="gl st"><h2>Muscles you trained</h2>${main.length?bodies(main,also,210)+'<p class="s" style="text-align:center"><span class="dot" style="background:#FF4D3D"></span>Most &nbsp; <span class="dot" style="background:#FFC27A"></span>Some</p>':'<p class="s">Log a workout to see which muscles you have trained.</p>'}</section>
   <section class="gl"><h2>What you have gained so far</h2><div class="two num" style="margin-top:14px">${[[wk.length,'workouts'],[fmt(sum(all,'DISTANCE_KM'),1)+' km','covered'],[fmt(sum(all,'CALORIES')+sum(wk,'CALORIES')),'kcal burned'],[goodWater,'water goal days'],[long?fmt(long,2)+' km':'–','longest route'],[fast?fmt(fast,1)+' km/h':'–','best average speed']].map(([a,b])=>`<div><div class="big" style="font-size:24px">${a}</div><p class="s">${b}</p></div>`).join('')}</div></section>`;
 },
 goals(){
   const f=(k,t,a='')=>`<label class="field">${t}<input name="${k}" type="number" inputmode="decimal" step="any" min="0" value="${esc(goal(k))}" ${a}></label>`, ok=LINK.joined&&LINK.joined===LINK.url;
   return head('Goals',`<button class="rnd" data-a="nav" data-s="settings" aria-label="Settings">${ico('settings')}</button>`)+`<form class="st" style="gap:14px" data-f="goals"><section class="gl st"><h2>Weight goal</h2><div class="two">${f('startWeight','Start weight, kg','min="25" max="350"')}${f('targetWeight','Target weight, kg','min="35" max="350"')}</div><label class="field">Target date<input type="date" name="targetDate" value="${esc(goal('targetDate'))}"></label></section>
-  <section class="gl st"><h2>Daily targets</h2><div class="two">${f('kcal','Calories, kcal','min="1200" max="8000" required')}${f('protein','Protein, g','required')}${f('carbs','Carbs, g','required')}${f('fat','Fat, g','required')}${f('water','Water, ml','required')}${f('sleep','Sleep, hours','max="14" required')}${f('steps','Steps','required')}${f('workouts','Workouts a week','required')}</div></section>
+  <section class="gl st"><h2>Daily targets</h2><div class="two">${f('kcal','Calories, kcal','min="1200" max="8000" required')}${f('protein','Protein, g','required')}${f('carbs','Carbs, g','required')}${f('fat','Fat, g','required')}${f('water','Water, ml','required')}${f('sleep','Sleep, hours','max="14" required')}${f('steps','Steps','required')}${f('workouts','Workout days a week','required')}</div></section>
   <section class="gl st"><h2>Speed limits, km/h</h2><div class="three">${f('walkMax','Jog from','required')}${f('jogMax','Run from','required')}${f('vehicleMin','Vehicle from','required')}</div><p class="s">Slower than the first number is a walk. Vehicle speed is not counted as exercise.</p></section>
   <button class="go">Save goals</button></form>
   <form class="gl st" data-f="link"><h2>${ico('cloud')} Google Sheets</h2>${ok?`<p>${syncText()}. ${MEALS.length} food tabs and ${WORKOUTS.length} workouts loaded.</p>`:'<p class="s">Paste the two values from your storage spreadsheet setup.</p>'}${syncError?`<p class="warn">${esc(syncError)}</p>`:''}
@@ -662,7 +662,7 @@ const burnOf=w=>w.kcal*num($('#reps').value)*num($('#sets').value)/(w.reps*w.set
 
 /* workouts */
 function workView(){
-  return barbellScene()+WORKOUTS.map((w,n)=>{ const m=muscles(w); return `<button class="gl f" style="text-align:left;width:100%" data-a="work" data-i="${n}"><span class="g1"><b style="font-size:19px">${esc(w.name)}</b><br><span class="s">${w.sets} sets of ${w.reps}${w.repsNote?' '+esc(w.repsNote):''}, ${fmt(w.kcal)} kcal</span><br><span style="display:block;margin-top:8px">${m.main.slice(0,3).map(mname).join(', ')}${m.main.length>3?' and more':''}</span></span>${bodies(m.main,m.also,128).replace(/Front<|Back</g,'<')}</button>`; }).join('');
+  return barbellScene()+WORKOUTS.map((w,n)=>{ const m=muscles(w); return `<button class="gl f" style="text-align:left;width:100%" data-a="work" data-i="${n}"><span class="g1"><b style="font-size:19px">${esc(w.name)}</b>${typesDone(S.date).has(w.name)?` <span style="color:var(--accT)">${ico('check')}</span>`:''}<br><span class="s">${w.sets} sets of ${w.reps}${w.repsNote?' '+esc(w.repsNote):''}, ${fmt(w.kcal)} kcal</span><br><span style="display:block;margin-top:8px">${m.main.slice(0,3).map(mname).join(', ')}${m.main.length>3?' and more':''}</span></span>${bodies(m.main,m.also,128).replace(/Front<|Back</g,'<')}</button>`; }).join('');
 }
 function workSheet(w){ const m=muscles(w); CUR={kind:'work',w,m};
   open(top_(w.name)+bodies(m.main,m.also,250)+`<div><p><span class="dot" style="background:#FF4D3D"></span><b>Main:</b> ${m.main.map(mname).join(', ')||'not set'}</p>${m.also.length?`<p style="margin-top:4px"><span class="dot" style="background:#FFC27A"></span><b>Also works:</b> ${m.also.map(mname).join(', ')}</p>`:''}${w.note?`<p class="s" style="margin-top:8px">${esc(w.note)}</p>`:''}</div><div class="two">${step('reps',w.reps,1,'Reps'+(w.repsNote?' '+w.repsNote:''))}${step('sets',w.sets,1,'Sets')}</div><div id="calc"></div><button class="go" data-a="addwork">Add workout</button>`); calc(); }
@@ -829,13 +829,17 @@ function plateScene(){
   <text x="192" y="167" font-size="12" fill="#fff">${x.foods?(over?fmt(x.kcal-goal('kcal'))+' kcal over':fmt(full)+'% of target'):'Nothing yet'}</text></svg></section>`;
 }
 /* Workouts: three lifts when you open it. Each workout you log lights up another pair of plates. */
+const TYPES_BEFORE = 7;   // past days count as full with this many different workouts, even if you add new ones later
+const typesDone = d => new Set(rows('workout',d).map(r=>r.WORKOUT));
+const fullDay = d => { const t=typesDone(d); return WORKOUTS.length>0 && (d===today() ? WORKOUTS.every(w=>t.has(w.name)) : t.size>=Math.min(TYPES_BEFORE,WORKOUTS.length)); };
+function weekDays(d){ const back=(new Date(d+'T12:00').getDay()+6)%7, mon=addDays(d,-back); return Array.from({length:7},(_,i)=>addDays(mon,i)).filter(fullDay).length; }
 function barbellScene(){
-  const n=rows('workout',S.date).length, week=Array.from({length:7},(_,i)=>day(addDays(S.date,-i)).workouts).reduce((a,b)=>a+b,0), kcal=sum(rows('workout',S.date),'CALORIES');
-  const plates=[[82,38,'#7FE9FF'],[66,56,'#FFC04D'],[50,74,'#FF4D5E']].map(([x,h,col],i)=>[x,300-x].map(X=>`<rect x="${X-6}" y="${100-h/2}" width="12" height="${h}" rx="5" fill="${i<n?col:'#fff'}" fill-opacity="${i<n?1:.16}" stroke="#fff" stroke-opacity="${i<n?.7:.45}"/>`).join('')).join('');
-  return `<section class="gl" style="padding:12px"><svg class="scene ${fresh?'play':''}" viewBox="0 0 300 184" role="img" aria-label="${n} workout${n===1?'':'s'} on this day, ${week} sessions in 7 days"><defs><radialGradient id="wg"><stop stop-color="#FF6A3C" stop-opacity=".85"/><stop offset="1" stop-color="#FF6A3C" stop-opacity="0"/></radialGradient></defs>
-  <rect width="300" height="184" fill="#2B0F33"/><circle class="heat" cx="150" cy="74" r="130" fill="url(#wg)" opacity="${.3+Math.min(n,3)*.18}"/><g stroke="#fff" stroke-opacity=".16" stroke-width="7" stroke-linecap="round"><path d="M100 18V160M200 18V160"/></g><path d="M24 162H276" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+  const done=typesDone(S.date), all=WORKOUTS.length, n=WORKOUTS.filter(w=>done.has(w.name)).length, full=all>0&&n===all, lit=full?3:n*2>=all&&n?2:n?1:0, week=weekDays(S.date), kcal=sum(rows('workout',S.date),'CALORIES');
+  const plates=[[82,38,'#7FE9FF'],[66,56,'#FFC04D'],[50,74,'#FF4D5E']].map(([x,h,col],i)=>[x,300-x].map(X=>`<rect x="${X-6}" y="${100-h/2}" width="12" height="${h}" rx="5" fill="${i<lit?col:'#fff'}" fill-opacity="${i<lit?1:.16}" stroke="#fff" stroke-opacity="${i<lit?.7:.45}"/>`).join('')).join('');
+  return `<section class="gl" style="padding:12px"><svg class="scene ${fresh?'play':''}" viewBox="0 0 300 184" role="img" aria-label="${n} of ${all} workouts done, ${week} of ${fmt(goal('workouts'))} workout days this week"><defs><radialGradient id="wg"><stop stop-color="#FF6A3C" stop-opacity=".85"/><stop offset="1" stop-color="#FF6A3C" stop-opacity="0"/></radialGradient></defs>
+  <rect width="300" height="184" fill="#2B0F33"/><circle class="heat" cx="150" cy="74" r="130" fill="url(#wg)" opacity="${.3+lit*.18}"/><g stroke="#fff" stroke-opacity=".16" stroke-width="7" stroke-linecap="round"><path d="M100 18V160M200 18V160"/></g><path d="M24 162H276" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
   <g class="lift"><path d="M34 100H266" stroke="#F1F1FA" stroke-width="6" stroke-linecap="round"/>${plates}</g>
-  <g fill="#fff" text-anchor="middle"><text x="150" y="${n?122:124}" font-size="${n?28:18}" font-weight="700">${n||'Ready to lift?'}</text><text x="150" y="140" font-size="12">${n?`workout${n===1?'':'s'}, ${fmt(kcal)} kcal`:'Pick a workout below'}</text><text x="150" y="177" font-size="12">${week} of ${fmt(goal('workouts'))} sessions in 7 days</text></g></svg></section>`;
+  <g fill="#fff" text-anchor="middle"><text x="150" y="${n?122:124}" font-size="${n?26:18}" font-weight="700">${n?`${n} of ${all}`:'Ready to lift?'}</text><text x="150" y="140" font-size="12">${full?`All workouts done, ${fmt(kcal)} kcal`:n?`workouts done, ${fmt(kcal)} kcal`:`${all} workouts to do`}</text><text x="150" y="177" font-size="12">${week} of ${fmt(goal('workouts'))} workout days this week</text></g></svg></section>`;
 }
 /* Progress: the light climbs to the flag as you get closer to your target weight */
 const TRAIL='M34 176L78 150L104 156L138 116L164 124L206 72L232 38';
@@ -867,7 +871,7 @@ function dayLine(){ const x=day(today()), n=streak(), p=partOfDay();
   return x.foods?'You are on track today':'Ready to log your first meal?'; }
 function splash(full,sample){
   let el=$('#splash'); if(still()&&!sample){ el?.remove(); return; } if(!el){ el=document.createElement('div'); el.id='splash'; el.innerHTML='<div class="o o1"></div><div class="o o2"></div><div class="o o3"></div><div id="sp"></div>'; document.body.append(el); }
-  const x=day(today()), done=[x.steps>=goal('steps')||rows('route',today()).length,rows('workout',today()).length,x.water>=goal('water'),x.foods,x.sleep>=goal('sleep')*60], fun=full?party():'', nm=String(goal('name')).trim(), d=new Date();
+  const x=day(today()), done=[x.steps>=goal('steps')||rows('route',today()).length,fullDay(today()),x.water>=goal('water'),x.foods,x.sleep>=goal('sleep')*60], fun=full?party():'', nm=String(goal('name')).trim(), d=new Date();
   el.className=full?'full':'short'; ringHold=true; $('.ring .v')?.setAttribute('stroke-dashoffset',2*Math.PI*84);
   $('#sp').innerHTML=(full?`<div class="top"><div class="tm num">${nowT()}</div><div>${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div></div>`:'')+
     `<div class="c"><div class="disc gl"></div>${full?'<div class="wavy"></div>':''}<div class="logo">SP</div>${full?ICONS.map(([n,k],i)=>`<div class="a" style="--a:${i*72}deg;--n:${i}"><div class="i ${done[i]?'ok':''}" style="--k:${k}">${ico(n)}</div></div>`).join(''):''}</div>`+
